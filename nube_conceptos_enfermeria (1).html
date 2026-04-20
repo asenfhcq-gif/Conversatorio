@@ -1,0 +1,100 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  .wrap { padding: 1.25rem 1rem; }
+  .question { font-size: 14px; font-weight: 500; color: var(--color-text-primary); text-align: center; margin-bottom: 4px; }
+  .meta { font-size: 12px; color: var(--color-text-secondary); text-align: center; margin-bottom: 1.25rem; }
+  #cloud { width: 100%; height: 420px; position: relative; }
+  .word { position: absolute; cursor: default; font-weight: 500; line-height: 1; white-space: nowrap; transition: opacity 0.2s; user-select: none; }
+  .word:hover { opacity: 0.7; }
+</style>
+
+<div class="wrap">
+  <p class="question">¿Qué situaciones o ejemplos respaldan su percepción?</p>
+  <p class="meta">14 respuestas — conceptos más mencionados</p>
+  <div id="cloud"></div>
+</div>
+
+<script>
+const words = [
+  { text: "Decisiones", count: 11 },
+  { text: "Enfermería", count: 10 },
+  { text: "Personal clínico", count: 7 },
+  { text: "Participación", count: 6 },
+  { text: "Recursos", count: 5 },
+  { text: "Equipo directivo", count: 5 },
+  { text: "Insumos", count: 4 },
+  { text: "Jefaturas", count: 4 },
+  { text: "Clima laboral", count: 4 },
+  { text: "Producción", count: 3 },
+  { text: "Jerarquías", count: 3 },
+  { text: "Cultura", count: 3 },
+  { text: "Atención", count: 3 },
+  { text: "Médicos", count: 2 },
+  { text: "ASENF", count: 2 },
+  { text: "Calidad", count: 2 },
+  { text: "Horas extras", count: 2 },
+  { text: "Sesgos", count: 2 },
+  { text: "Motivación", count: 1 },
+  { text: "Género", count: 1 },
+];
+
+const colors = ["#534AB7","#1D9E75","#D85A30","#185FA5","#BA7517","#993556","#3B6D11","#A32D2D","#0F6E56","#534AB7"];
+
+const container = document.getElementById('cloud');
+const W = container.offsetWidth || 640;
+const H = 420;
+
+const maxC = words[0].count;
+const minC = words[words.length - 1].count;
+
+function fontSize(count) {
+  const t = (count - minC) / (maxC - minC);
+  return Math.round(14 + t * 54);
+}
+
+function overlaps(a, b) {
+  return !(a.x + a.w < b.x || b.x + b.w < a.x || a.y + a.h < b.y || b.y + b.h < a.y);
+}
+
+const placed = [];
+
+function tryPlace(word, fs) {
+  const dummy = document.createElement('span');
+  dummy.style.cssText = `position:absolute;visibility:hidden;font-size:${fs}px;font-weight:500;white-space:nowrap;`;
+  dummy.textContent = word;
+  container.appendChild(dummy);
+  const ww = dummy.offsetWidth + 8;
+  const wh = dummy.offsetHeight + 4;
+  container.removeChild(dummy);
+
+  const cx = W / 2, cy = H / 2;
+  for (let r = 0; r < 320; r += 3) {
+    const angle = r * 0.28;
+    const x = Math.round(cx + r * Math.cos(angle) - ww / 2);
+    const y = Math.round(cy + r * Math.sin(angle) * 0.6 - wh / 2);
+    if (x < 2 || y < 2 || x + ww > W - 2 || y + wh > H - 2) continue;
+    const box = { x, y, w: ww, h: wh };
+    if (!placed.some(p => overlaps(p, box))) {
+      placed.push(box);
+      return { x, y, w: ww, h: wh };
+    }
+  }
+  return null;
+}
+
+words.forEach((w, i) => {
+  const fs = fontSize(w.count);
+  const pos = tryPlace(w.text, fs);
+  if (!pos) return;
+  const el = document.createElement('div');
+  el.className = 'word';
+  el.textContent = w.text;
+  el.style.cssText = `left:${pos.x}px;top:${pos.y}px;font-size:${fs}px;color:${colors[i % colors.length]};opacity:0;transition:opacity 0.4s ease ${i * 60}ms, transform 0.4s ease ${i * 60}ms;transform:scale(0.8);`;
+  container.appendChild(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    el.style.opacity = '1';
+    el.style.transform = 'scale(1)';
+  }));
+});
+</script>
